@@ -815,7 +815,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                 print("there was an error: ", e)
                 try:
                     selected_model_second = "openai/gpt-oss-120b"
-                    final_anser = gemini_client.chat.completions.create(
+                    final_anser = client.chat.completions.create(
                                     model = selected_model_second,
                                     response_format={"type":"json_object"},
                                     messages=[
@@ -848,6 +848,9 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                                 )
                 except Exception as e:
                         print("error in falback also", e)
+                        return{
+                             "agent response" : "servers are overloaded please try again later"
+                        }
                         
             ai_don = final_anser.choices[0].message.content.strip()
             if ai_don:
