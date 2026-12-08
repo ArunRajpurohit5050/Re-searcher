@@ -840,8 +840,8 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                                                 "role":"user",
                                                 "content":(
                                                     f"raw query: {criteria}\n"
-                                                    f"scrapped info:{fin_answer}\n"
-                                                    f"other libraries and api info: {ans}\n"
+                                                    f"scrapped info:{fin_answer[:12000]}\n"
+                                                    f"other libraries and api info: {ans[:8000]}\n"
                                                 )
                                         }
                                     ]
