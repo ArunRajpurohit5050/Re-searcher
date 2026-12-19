@@ -5,6 +5,10 @@ let captchaToken = null;
 window.onTurnstileSuccess = function(token) {
     captchaToken = token;
 };
+window.onTurnstileExpired = function () {
+    captchaToken = null;
+    if (window.turnstile) turnstile.reset();
+};
 
 async function boothauth() {
     const response = await fetch("/api/config");
@@ -72,17 +76,24 @@ document.getElementById("githubbtn").addEventListener("click", async()=>{
     if(error) alert("github login error:"+ error.message);
 });
 
-document.getElementById("trial-btn").addEventListener("click", async () => {
+const trialBtn = document.getElementById("trial-btn");
+
+trialBtn.addEventListener("click", async () => {
     if (!captchaToken) {
         alert("Please wait for verification to finish.");
         return;
     }
 
+    const tokenuse = captchaToken;
+    captchaToken = null;
+    trialBtn.disabled = true;
+    trialBtn.textContent = "Creating trial..."
+
     const trialName = `Guest_${Math.floor(1000 + Math.random() * 9000)}`;
 
     const { data, error } = await supa.auth.signInAnonymously({
         options: {
-            captchaToken,
+            captchaToken: tokenuse,
             data: {
                 name: trialName,
                 account_type: "trial"
@@ -91,8 +102,9 @@ document.getElementById("trial-btn").addEventListener("click", async () => {
     });
 
     if (error) {
-        captchaToken = null;
         if (window.turnstile) turnstile.reset();
+        trialBtn.disabled = false;
+        trialBtn.textContent = "continue as trial";
         alert("Trial login failed: " + error.message);
     }
 });
