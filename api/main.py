@@ -64,6 +64,12 @@ gemini_client = OpenAI(
     max_retries=0
 )
 
+nv_client = OpenAI(
+    base_url= "https://integrate.api.nvidia.com/v1",
+    api_key= os.environ.get("nv_key"),
+    max_retries=0
+)
+
 tavily_client = TavilyClient(api_key=os.environ.get("tavily_key"))
 
 fire_client = FirecrawlApp(api_key=os.environ.get("fire_key"))
@@ -444,44 +450,49 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
 
                 except Exception as e:
                     print("error", e)
-                    selecte_model_second = "openai/gpt-oss-20b"
-                    final_ai = client.chat.completions.create(
-                                    model= selecte_model_second,
-                                    response_format= {"type":"json_object"},
-                                    messages=[
-                                        {
-                                            "role": "system",
-                                            "content": (
-                                                        "You are a helpful research assistant. Your task is to look at the provided search data, "
-                                                        "make sense of it, eliminate duplicates, resolve contradictions logically, and deliver a "
-                                                        "single, cohesive, well-structured answer to the user's original query."
-                                                        "also read the other api answer which are arxiv, wikipedia, pubmed, internet archive use their information to gain more info and use this info in the final answer making"
-                                                        "Analyze the user query, search for relevant web data using your search tool, and evaluate if the retrieved info is complete, accurate, and sufficient.\n\n"
-                                                        "if the result is duckduckgo was timeout or blocked do not make status to need_deep_scrape ,let it be complete"
-                                                        "You MUST respond strictly in the following JSON format:\n"
-                                                        "{\n"
-                                                            '  "status": "COMPLETE" or "NEED_DEEP_SCRAPE",\n'
-                                                            '  "reason": "Why the data is sufficient or insufficient",\n'
-                                                            '  "target_url": "Specific URL that needs deep scraping (leave null if status is COMPLETE)",\n'
-                                                            '  "answer": "Your comprehensive answer based on search data (leave null if NEED_DEEP_SCRAPE)"\n'
-                                                            "}"
-                                                            )
-                                                        },
-                                                        {
-                                                            "role": "user",
-                                                            "content": (
-                                                                f"original user request:{criteria}\n"
-                                                                f"search prompt used:{final_prompt}\n"
-                                                                f"search engine used:{engine_used}\n"
-                                                                f"raw search context:{final_result}\n"
-                                                                f"other api context:{ans}\n"
-                                                                f"please provide your final response now:"
-                                                            )
-                                                        }
-                                                    ],
-                                                    temperature=0.3
-                                                )
-                    
+                    selecte_model_second = "nvidia/nemotron-3.5-lightning-30b-a3b"
+                    try:
+                        final_ai = nv_client.chat.completions.create(
+                                        model= selecte_model_second,
+                                        response_format= {"type":"json_object"},
+                                        messages=[
+                                            {
+                                                "role": "system",
+                                                "content": (
+                                                            "You are a helpful research assistant. Your task is to look at the provided search data, "
+                                                            "make sense of it, eliminate duplicates, resolve contradictions logically, and deliver a "
+                                                            "single, cohesive, well-structured answer to the user's original query."
+                                                            "also read the other api answer which are arxiv, wikipedia, pubmed, internet archive use their information to gain more info and use this info in the final answer making"
+                                                            "Analyze the user query, search for relevant web data using your search tool, and evaluate if the retrieved info is complete, accurate, and sufficient.\n\n"
+                                                            "if the result is duckduckgo was timeout or blocked do not make status to need_deep_scrape ,let it be complete"
+                                                            "You MUST respond strictly in the following JSON format:\n"
+                                                            "{\n"
+                                                                '  "status": "COMPLETE" or "NEED_DEEP_SCRAPE",\n'
+                                                                '  "reason": "Why the data is sufficient or insufficient",\n'
+                                                                '  "target_url": "Specific URL that needs deep scraping (leave null if status is COMPLETE)",\n'
+                                                                '  "answer": "Your comprehensive answer based on search data (leave null if NEED_DEEP_SCRAPE)"\n'
+                                                                "}"
+                                                                )
+                                                            },
+                                                            {
+                                                                "role": "user",
+                                                                "content": (
+                                                                    f"original user request:{criteria}\n"
+                                                                    f"search prompt used:{final_prompt}\n"
+                                                                    f"search engine used:{engine_used}\n"
+                                                                    f"raw search context:{final_result}\n"
+                                                                    f"other api context:{ans}\n"
+                                                                    f"please provide your final response now:"
+                                                                )
+                                                            }
+                                                        ],
+                                                        temperature=0.3
+                                                    )
+                    except Exception as e:
+                        print("error in falback also", e)
+                        return{
+                            "agent response" : "servers are overloaded please try again later"
+                        }
                 raw_answer = final_ai.choices[0].message.content.strip()
                 if raw_answer:
                     try: 
@@ -814,8 +825,8 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
             except Exception as e:
                 print("there was an error: ", e)
                 try:
-                    selected_model_second = "openai/gpt-oss-120b"
-                    final_anser = client.chat.completions.create(
+                    selected_model_second = "deepseek-ai/deepseek-v4.1-flash"
+                    final_anser = nv_client.chat.completions.create(
                                     model = selected_model_second,
                                     response_format={"type":"json_object"},
                                     messages=[
