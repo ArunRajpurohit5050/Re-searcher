@@ -4,6 +4,7 @@ import arxiv
 import wikipedia
 import internetarchive
 import yfinance as yf
+from datetime import date
 from ddgs import DDGS
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -112,6 +113,10 @@ def get_key():
 @app.get("/api/choose")
 def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa)):
     try:
+        #date ---
+        today = date.today().isoformat()
+        year = date.today().year
+
         print(mode)
         engine_api = "none"
         engine_used = "multiple"
@@ -335,6 +340,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                         {
                             "role": "system" ,
                             "content": (
+                                f"Today's date is {today}. If the query asks for latest, recent, current, or news info, include '{year}' in the search query. Do NOT add a date for timeless topics.\n"
                                 "You are an expert Search Query Optimizer for an AI research agent.\n"
                                 "You will receive a raw user query and the selected search engine choice:\n"
                                 "- Choice '1' = DuckDuckGo (Keyword Search)\n"
@@ -428,6 +434,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                         {
                             "role": "system",
                             "content": (
+                                        f"Today's date is {today}. Treat the provided API and financial data as current as of {today} — do not relabel it as 2024 or 2025.\n"
                                         "You are a helpful research assistant. Your task is to look at the provided search data, "
                                         "make sense of it, eliminate duplicates, resolve contradictions logically, and deliver a "
                                         "single, cohesive, well-structured answer to the user's original query."
@@ -470,6 +477,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                                             {
                                                 "role": "system",
                                                 "content": (
+                                                            f"Today's date is {today}. Treat the provided API and financial data as current as of {today} — do not relabel it as 2024 or 2025.\n"
                                                             "You are a helpful research assistant. Your task is to look at the provided search data, "
                                                             "make sense of it, eliminate duplicates, resolve contradictions logically, and deliver a "
                                                             "single, cohesive, well-structured answer to the user's original query."
@@ -573,6 +581,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                     {
                             "role": "system",
                             "content":(
+                                f"Today's date is {today}. If the query asks for latest, recent, current, or news info, include '{year}' in the search query. Do NOT add a date for timeless topics.\n"
                                 "You are an expert Search Query Optimizer for an AI research agent.\n"
                                 "REWRITING RULES:\n"
                                 "1. STRIP ALL CONVERSATIONAL FILLER (e.g., 'can you find', 'detailed report on').\n\n"
@@ -755,7 +764,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                             sort_by = arxiv.SortCriterion.Relevance
                         )
                     answer = xiv_client.results(xiv_search)
-                    arxiv_res = [res.summary for res in answer]
+                    arxiv_res = [res.summary[:600] for res in answer]
                     all_info.extend(arxiv_res)
                 except Exception as e:
                     print("arxiv error", e)
@@ -764,7 +773,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                 try:
                     search = wikipedia.search(wiki_q)
                     match = search[0]
-                    wiki_res = wikipedia.summary(match)
+                    wiki_res = wikipedia.summary(match)[:1200]
                     all_info.append(wiki_res)
                 except Exception as e:
                     print("wiki error", e)
@@ -772,15 +781,19 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
             if pub == True:
                 try:
                     result = pubmed.query(f"{pub_q} AND English[lang] AND medline[sb]", max_results=3)
-                    pub_res = [res.abstract for res in result]
+                    pub_res = [(res.abstract or "")[:600] for res in result]
                     all_info.extend(pub_res)
                 except Exception as e:
                     print("pub error", e)
         #internet archive
             if internet == True:
                 try:
-                    result_i = internetarchive.search_items(internet_q, fields=["title","description"],params={'rows':600})
-                    inter_res = [p.get("description","no description") for  p in result_i]
+                    result_i = internetarchive.search_items(internet_q, fields=["title","description"],params={'rows':5 })
+                    inter_res = []
+                    for p in result_i:
+                        inter_res.append(str(p.get("description", "no description"))[:300])
+                        if len(inter_res) == 5:
+                            break
                     all_info.extend(inter_res)
                 except Exception as e:
                     print("internet archive error", e)
@@ -789,13 +802,23 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                 try:
                     fina = []
                     ticker = yf.Ticker(fin_q.replace(".","-"))
-                    inf = ticker.info
-                    his = ticker.history(period="1mo", interval = "90m").reset_index()
-                    news = ticker.news
+                    inf = dict(ticker.info or {})
+                    for junk in ["companyOfficers", "longBusinessSummary","address1", "address2", "city", "state", "zip","country", "phone", "fax", "website"]:
+                        inf.pop(junk, None)
+                    his = ticker.history(period="1mo", interval = "1d").reset_index()
+                    his = his.tail(10)
                     ans_his = json.loads(his.to_json(orient="records", date_format="iso"))
-                    fina.append(json.dumps(inf, indent=2))
-                    fina.append(json.dumps(news, indent=2))
-                    fina.append(json.dumps(ans_his, indent=2))
+                    new = ticker.get_news(count=5,tab="news") or []
+                    news = []
+                    for items in new:
+                        content = dict(items.get("content") or {})
+                        for junk in ["thumbnail", "canonicalUrl", "clickThroughUrl", "clickthroughUrl", "isHosted", "displayTime"]:
+                            content.pop(junk, None)
+                        if content:
+                            news.append(content)
+                    fina.append("NEWS:\n" + json.dumps(news))
+                    fina.append("PRICES:\n" + json.dumps(ans_his))
+                    fina.append("INFO:\n" + json.dumps(inf))    
                     fin_res = "\n\n--- info type break ---\n\n".join(fina)
                     all_info.append(fin_res)
                 except Exception as e:
@@ -805,8 +828,8 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                 try:
                     rep = gt.search_repositories(query=git_q, sort="stars",order="desc")
                     git_res = [
-                        f"name : {r.full_name}\nstars:{r.stargazers_count}\ndesc:{r.description}\nurl:{r.html_url}"
-                        for r in rep
+                        f"name : {r.full_name}\nstars:{r.stargazers_count}\ndesc:{(r.description or '')[:200]}\nurl:{r.html_url}"
+                        for r in rep[:5]
                     ]
                     all_info.extend(git_res)
                 except Exception as e:
@@ -821,6 +844,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                 {
                     "role": "system",
                     "content": (
+                        f"Today's date is {today}. Treat the provided API and financial data as current as of {today} — do not relabel it as 2024 or 2025.\n"
                         "You are a helpful research assistant. Synthesize the provided search data, "
                         "remove duplicates, resolve contradictions, and deliver a comprehensive answer.\n\n"
                         "Format your response using clean Markdown: use ## headings for sections, "
