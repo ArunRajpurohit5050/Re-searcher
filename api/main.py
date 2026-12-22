@@ -825,7 +825,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
             except Exception as e:
                 print("there was an error: ", e)
                 try:
-                    selected_model_second = "deepseek-ai/deepseek-v4.1-flash"
+                    selected_model_second = "nvidia/nemotron-3.5-lightning-30b-a3b"
                     final_anser = nv_client.chat.completions.create(
                                     model = selected_model_second,
                                     response_format={"type":"json_object"},
