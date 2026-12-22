@@ -846,10 +846,12 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                     "content": (
                         f"Today's date is {today}. Treat the provided API and financial data as current as of {today} — do not relabel it as 2024 or 2025.\n"
                         "You are a helpful research assistant. Synthesize the provided search data, "
-                        "remove duplicates, resolve contradictions, and deliver a comprehensive answer.\n\n"
+                        "remove duplicates, resolve contradictions, and deliver a comprehensive answer."
                         "Format your response using clean Markdown: use ## headings for sections, "
                         "bullet points for lists, **bold** for key terms/numbers, and Markdown tables "
                         "for comparisons or data. Ignore any unrelated context (e.g., off-topic papers)."
+                        "Keep dates, labels, and numbers faithful to the sources, don't guess math, "
+                        "and keep the answer concise (under ~700 words) so it finishes completely."
                     )
                 },
                 {
@@ -889,6 +891,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                     
                         
             ai_don = final_anser.choices[0].message.content.strip()
+            print("model:", final_anser.model, "finish:", final_anser.choices[0].finish_reason)
             if ai_don:
                 final_answer = ai_don
             else:
