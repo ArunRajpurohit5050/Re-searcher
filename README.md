@@ -8,6 +8,15 @@ How Does It Work?
 It used multiple apis such as firecrawl, duckduckgo, tavily, wikipedia, arxiv, and other.
 It get as much info as possible and give a complete synthesised answer with all the info.
 
+
+AI models available
+
+1. gpt-oss-20b
+2. gpt-oss-120b
+3. gemini-3.5-flash-lite
+4. nemotron-3.5-lightning-30b-a3b
+
+
 Libraries and apis used
 
 1. arxiv
@@ -30,21 +39,23 @@ Open localhost:3000 to use the agent local also make a .env file with all the ke
 
 .env keys🔑
 
-ai_key="groq key"
+1. ai_key="groq key"
 
-tavily_key = "tavily key"
+2. tavily_key = "tavily key"
 
-gemini_key = "gemini key"
+3. gemini_key = "gemini key"
 
-fire_key = "firecrawl key"
+4. fire_key = "firecrawl key"
 
-git_key = "github key"
+5. git_key = "github key"
 
-SUPABASE_URL = "supa base url"
+6. SUPABASE_URL = "supa base url"
 
-SUPABASE_ANON_KEY = "supa base anon key"
+7. SUPABASE_ANON_KEY = "supa base anon key"
 
-supa_admin_key = "supa base admin key"
+8. supa_admin_key = "supa base admin key"
+
+9. nv_key = "nvidia key"
 
 Note📜- use this command to install libraries "pip install fastapi uvicorn openai duckduckgo-search firecrawl-py tavily-python arxiv wikipedia pymed internetarchive"
 
