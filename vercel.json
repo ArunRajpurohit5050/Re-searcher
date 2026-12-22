@@ -1,10 +1,12 @@
 {
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/main" }
+  "builds": [
+    { "src": "api/main.py", "use": "@vercel/python" },
+    { "src": "index.html", "use": "@vercel/static" },
+    { "src": "dash.html", "use": "@vercel/static" },
+    { "src": "style.css", "use": "@vercel/static" },
+    { "src": "auth.js", "use": "@vercel/static" }
   ],
-  "functions": {
-    "api/main.py": {
-      "maxDuration": 60
-    }
-  }
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/main.py" }
+  ]
 }
