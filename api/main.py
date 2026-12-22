@@ -257,14 +257,17 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
             all_info = []
         # arxiv
             if arxiv_t == True:
-                xiv_search = arxiv.Search(
-                        query = arxiv_q,
-                        max_results = 3 ,
-                        sort_by = arxiv.SortCriterion.SubmittedDate
-                    )
-                answer = xiv_client.results(xiv_search)
-                arxiv_res = [res.summary for res in answer]
-                all_info.extend(arxiv_res)
+                try:
+                    xiv_search = arxiv.Search(
+                            query = arxiv_q,
+                            max_results = 3 ,
+                            sort_by = arxiv.SortCriterion.SubmittedDate
+                        )
+                    answer = xiv_client.results(xiv_search)
+                    arxiv_res = [res.summary for res in answer]
+                    all_info.extend(arxiv_res)
+                except Exception as e:
+                     print("arxiv error", e)
         #wikipedia
             if wiki == True:
                 try:
@@ -273,18 +276,23 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                     wiki_res = wikipedia.summary(match)
                     all_info.append(wiki_res)
                 except Exception as e:
-                    wiki_res = "there was an error in getting wiki"
-                    all_info.append(wiki_res)
+                    print("wiki error", e)
         #pubmed
             if pub == True:
-                result = pubmed.query(f"{pub_q} AND English[lang] AND medline[sb]", max_results=3)
-                pub_res = [res.abstract for res in result]
-                all_info.extend(pub_res)
+                try:
+                    result = pubmed.query(f"{pub_q} AND English[lang] AND medline[sb]", max_results=3)
+                    pub_res = [res.abstract for res in result]
+                    all_info.extend(pub_res)
+                except Exception as e:
+                    print("pub error", e)
         #internet archive
             if internet == True:
-                result_i = internetarchive.search_items(internet_q, fields=["title","description"],params={'rows':500})
-                inter_res = [p.get("description","no description") for  p in result_i]
-                all_info.extend(inter_res)
+                try:
+                    result_i = internetarchive.search_items(internet_q, fields=["title","description"],params={'rows':500})
+                    inter_res = [p.get("description","no description") for  p in result_i]
+                    all_info.extend(inter_res)
+                except Exception as e:
+                    print("internet archive error", e)
         #yfinance
             if fin == True:
                 try:
@@ -298,18 +306,21 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                     fina.append(json.dumps(news, indent=2))
                     fina.append(json.dumps(ans_his, indent=2))
                     fin_res = "\n\n--- info type break ---\n\n".join(fina)
+                    all_info.append(fin_res)
                     
                 except Exception as e:
-                    fin_res= "could not get finace data use other way to get data yourself"
-                all_info.append(fin_res)
+                    print("yf error", e)
         #github
             if git == True:
-                rep = gt.search_repositories(query=git_q, sort="stars",order="desc")
-                git_res = [
-                    f"name : {r.full_name}\nstars:{r.stargazers_count}\ndesc:{r.description}\nurl:{r.html_url}"
-                    for r in rep
-                ]
-                all_info.extend(git_res)
+                try:
+                    rep = gt.search_repositories(query=git_q, sort="stars",order="desc")
+                    git_res = [
+                        f"name : {r.full_name}\nstars:{r.stargazers_count}\ndesc:{r.description}\nurl:{r.html_url}"
+                        for r in rep
+                    ]
+                    all_info.extend(git_res)
+                except Exception as e:
+                    print("git error", e)
             if not all_info:
                 no_api = "no api selected"
                 print(no_api)
@@ -613,18 +624,25 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
             print(tavily_q)
             print(fire_q)
             final_ans =[]
-            
-            tavily_resp = tavily_client.search(query=tavily_q, max_results=5)
-            tav_res = [item["content"] for item in tavily_resp.get("results",[])]
-            fire_search = fire_client.search(
-                                                                query = fire_q,
-                                                                limit=3,
-                                                                scrape_options = {
-                                                                    "formats":["markdown"],
-                                                                    "onlyMainContent": True
-                                                                }
-                                                            )
-            fire_res = [res.markdown for res in fire_search.web if getattr(res, "markdown", None)is not None]
+            try:
+                tavily_resp = tavily_client.search(query=tavily_q, max_results=5)
+                tav_res = [item["content"] for item in tavily_resp.get("results",[])]
+            except Exception as e:
+                tav_res = []
+                print("tavily error ",e)
+            try:
+                fire_search = fire_client.search(
+                                                                    query = fire_q,
+                                                                    limit=3,
+                                                                    scrape_options = {
+                                                                        "formats":["markdown"],
+                                                                        "onlyMainContent": True
+                                                                    }
+                                                                )
+                fire_res = [res.markdown for res in fire_search.web if getattr(res, "markdown", None)is not None]
+            except Exception as e:
+                fire_res = []
+                print("firecrawl error ",e)
             final_ans.extend(tav_res)
             final_ans.extend(fire_res)
             fin_answer= "\n\n--- source break ---\n\n".join(final_ans)
@@ -686,114 +704,123 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                                 }
                             ] 
                         )
+            raw_api = other_api.choices[0].message.content.strip()
             try:
-                        raw_api = other_api.choices[0].message.content.strip()
-                        try:
-                            json_api = json.loads(raw_api)
-                        except Exception as e:
-                            print("error in json", e)
-                            json_api = {
-                                "arxiv_use": False, "arxiv_query": None,
-                                "wiki_use": False, "wiki_query": None,
-                                "pub_use": False, "pub_query": None,
-                                "internet_use": False, "internet_query": None,
-                                "fin_use": False, "fin_query": None,
-                                "github_use": False, "github_query": None
-                            }
-                    #api t/f
-                        arxiv_t = json_api.get("arxiv_use")
-                        wiki = json_api.get("wiki_use")
-                        pub = json_api.get("pub_use")
-                        internet = json_api.get("internet_use")
-                        fin = json_api.get("fin_use")
-                        git = json_api.get("github_use")
-                        print("ar",arxiv_t)
-                        print("wi",wiki)
-                        print("pu",pub)
-                        print("in",internet)
-                        print("fi",fin)
-                        print("gi",git)
-                    #api query
-                        arxiv_q = json_api.get("arxiv_query")
-                        wiki_q = json_api.get("wiki_query")
-                        pub_q = json_api.get("pub_query")
-                        internet_q = json_api.get("internet_query")
-                        fin_q = json_api.get("fin_query")
-                        git_q = json_api.get("github_query")
-                        print("query")
-                        print (arxiv_q)
-                        print(wiki_q)
-                        print(pub_q)
-                        print(internet_q)
-                        print(fin_q)
-                        print(git_q)
-
-                        all_info = []
-                    # arxiv
-                        if arxiv_t == True:
-                            xiv_search = arxiv.Search(
-                                    query = arxiv_q,
-                                    max_results = 3 ,
-                                    sort_by = arxiv.SortCriterion.SubmittedDate
-                                )
-                            answer = xiv_client.results(xiv_search)
-                            arxiv_res = [res.summary for res in answer]
-                            all_info.extend(arxiv_res)
-                    #wikipedia
-                        if wiki == True:
-                            try:
-                                search = wikipedia.search(wiki_q)
-                                match = search[0]
-                                wiki_res = wikipedia.summary(match)
-                                all_info.append(wiki_res)
-                            except Exception as e:
-                                wiki_res = "there was an error in getting wiki"
-                                all_info.append(wiki_res)
-                    #pubmed
-                        if pub == True:
-                            result = pubmed.query(f"{pub_q} AND English[lang] AND medline[sb]", max_results=3)
-                            pub_res = [res.abstract for res in result]
-                            all_info.extend(pub_res)
-                    #internet archive
-                        if internet == True:
-                            result_i = internetarchive.search_items(internet_q, fields=["title","description"],params={'rows':600})
-                            inter_res = [p.get("description","no description") for  p in result_i]
-                            all_info.extend(inter_res)
-                    #yfinance
-                        if fin == True:
-                            fina = []
-                            ticker = yf.Ticker(fin_q.replace(".","-"))
-                            inf = ticker.info
-                            his = ticker.history(period="1mo", interval = "90m").reset_index()
-                            news = ticker.news
-                            ans_his = json.loads(his.to_json(orient="records", date_format="iso"))
-                            fina.append(json.dumps(inf, indent=2))
-                            fina.append(json.dumps(news, indent=2))
-                            fina.append(json.dumps(ans_his, indent=2))
-                            fin_res = "\n\n--- info type break ---\n\n".join(fina)
-                            all_info.append(fin_res)
-                    #github
-                        if git == True:
-                            rep = gt.search_repositories(query=git_q, sort="stars",order="desc")
-                            git_res = [
-                                f"name : {r.full_name}\nstars:{r.stargazers_count}\ndesc:{r.description}\nurl:{r.html_url}"
-                                for r in rep
-                            ]
-                            all_info.extend(git_res)
-                        if not all_info:
-                            no_api = "no api selected"
-                            print(no_api)
-                            all_info.append(no_api)
-                        ans = "\n\n--- source break ---\n\n".join(all_info)
-                        print("got ans")
+                json_api = json.loads(raw_api)
             except Exception as e:
-                print("there was an error")
-                ans = "no api info"
+                print("error in json", e)
+                json_api = {
+                    "arxiv_use": False, "arxiv_query": None,
+                    "wiki_use": False, "wiki_query": None,
+                    "pub_use": False, "pub_query": None,
+                    "internet_use": False, "internet_query": None,
+                    "fin_use": False, "fin_query": None,
+                    "github_use": False, "github_query": None
+                }
+        #api t/f
+            arxiv_t = json_api.get("arxiv_use")
+            wiki = json_api.get("wiki_use")
+            pub = json_api.get("pub_use")
+            internet = json_api.get("internet_use")
+            fin = json_api.get("fin_use")
+            git = json_api.get("github_use")
+            print("ar",arxiv_t)
+            print("wi",wiki)
+            print("pu",pub)
+            print("in",internet)
+            print("fi",fin)
+            print("gi",git)
+        #api query
+            arxiv_q = json_api.get("arxiv_query")
+            wiki_q = json_api.get("wiki_query")
+            pub_q = json_api.get("pub_query")
+            internet_q = json_api.get("internet_query")
+            fin_q = json_api.get("fin_query")
+            git_q = json_api.get("github_query")
+            print("query")
+            print (arxiv_q)
+            print(wiki_q)
+            print(pub_q)
+            print(internet_q)
+            print(fin_q)
+            print(git_q)
+
+            all_info = []
+        # arxiv
+            if arxiv_t == True:
+                try:
+                    xiv_search = arxiv.Search(
+                            query = arxiv_q,
+                            max_results = 3 ,
+                            sort_by = arxiv.SortCriterion.SubmittedDate
+                        )
+                    answer = xiv_client.results(xiv_search)
+                    arxiv_res = [res.summary for res in answer]
+                    all_info.extend(arxiv_res)
+                except Exception as e:
+                    print("arxiv error", e)
+        #wikipedia
+            if wiki == True:
+                try:
+                    search = wikipedia.search(wiki_q)
+                    match = search[0]
+                    wiki_res = wikipedia.summary(match)
+                    all_info.append(wiki_res)
+                except Exception as e:
+                    print("wiki error", e)
+        #pubmed
+            if pub == True:
+                try:
+                    result = pubmed.query(f"{pub_q} AND English[lang] AND medline[sb]", max_results=3)
+                    pub_res = [res.abstract for res in result]
+                    all_info.extend(pub_res)
+                except Exception as e:
+                    print("pub error", e)
+        #internet archive
+            if internet == True:
+                try:
+                    result_i = internetarchive.search_items(internet_q, fields=["title","description"],params={'rows':600})
+                    inter_res = [p.get("description","no description") for  p in result_i]
+                    all_info.extend(inter_res)
+                except Exception as e:
+                    print("internet archive error", e)
+        #yfinance
+            if fin == True:
+                try:
+                    fina = []
+                    ticker = yf.Ticker(fin_q.replace(".","-"))
+                    inf = ticker.info
+                    his = ticker.history(period="1mo", interval = "90m").reset_index()
+                    news = ticker.news
+                    ans_his = json.loads(his.to_json(orient="records", date_format="iso"))
+                    fina.append(json.dumps(inf, indent=2))
+                    fina.append(json.dumps(news, indent=2))
+                    fina.append(json.dumps(ans_his, indent=2))
+                    fin_res = "\n\n--- info type break ---\n\n".join(fina)
+                    all_info.append(fin_res)
+                except Exception as e:
+                    print("yf error", e)
+        #github
+            if git == True:
+                try:
+                    rep = gt.search_repositories(query=git_q, sort="stars",order="desc")
+                    git_res = [
+                        f"name : {r.full_name}\nstars:{r.stargazers_count}\ndesc:{r.description}\nurl:{r.html_url}"
+                        for r in rep
+                    ]
+                    all_info.extend(git_res)
+                except Exception as e:
+                    print("git error", e)
+            if not all_info:
+                no_api = "no api selected"
+                print(no_api)
+                all_info.append(no_api)
+            ans = "\n\n--- source break ---\n\n".join(all_info)
+            print("got ans")
             try:
                 selecte_model_gem = "gemini-3.8-flash"
                 final_anser = gemini_client.chat.completions.create(
                     model = selecte_model_gem,
-                    response_format={"type":"json_object"},
                     messages=[
                         {
                                 "role":"system",
@@ -805,11 +832,9 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                                     "also read the other api answer which are arxiv, wikipedia, pubmed, internet archive use their information to gain more info and use this info in the final answer making"
                                     "Analyze the user query, search for relevant web data using your search tool, and evaluate if the retrieved info is complete, accurate, and sufficient.\n\n"
                                     "if the result is duckduckgo was timeout or blocked do not make status to need_deep_scrape ,let it be complete"
-                                    "You MUST respond strictly in the following JSON format:\n"
-                                    "{\n"
-                                    '  "answer": "Your comprehensive answer based on search data"\n'
-                                    "}\n"
-
+                                    "Format your response using clean Markdown: use ## headings for sections, "
+                                    "bullet points for lists, **bold** for key terms/numbers, and Markdown tables "
+                                    "for comparisons or data."
                                 )
                         },
                         {
@@ -828,7 +853,6 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                     selected_model_second = "nvidia/nemotron-3.5-lightning-30b-a3b"
                     final_anser = nv_client.chat.completions.create(
                                     model = selected_model_second,
-                                    response_format={"type":"json_object"},
                                     messages=[
                                         {
                                                 "role":"system",
@@ -840,10 +864,9 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                                                     "also read the other api answer which are arxiv, wikipedia, pubmed, internet archive use their information to gain more info and use this info in the final answer making"
                                                     "Analyze the user query, search for relevant web data using your search tool, and evaluate if the retrieved info is complete, accurate, and sufficient.\n\n"
                                                     "if the result is duckduckgo was timeout or blocked do not make status to need_deep_scrape ,let it be complete"
-                                                    "You MUST respond strictly in the following JSON format:\n"
-                                                    "{\n"
-                                                    '  "answer": "Your comprehensive answer based on search data"\n'
-                                                    "}\n"
+                                                    "Format your response using clean Markdown: use ## headings for sections, "
+                                                    "bullet points for lists, **bold** for key terms/numbers, and Markdown tables "
+                                                    "for comparisons or data."
                     
                                                 )
                                         },
@@ -865,20 +888,31 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                         
             ai_don = final_anser.choices[0].message.content.strip()
             if ai_don:
-                try:   
-                    json_ai = json.loads(ai_don)
-                except Exception as e:
-                    print("error in json", e)
-                    json_ai = {
-                        "answer": "there was an issue in generating the answer"
-                    }   
-                final_answer = json_ai.get("answer")
+                final_answer = ai_don
             else:
                 final_answer = "there was an issue in generating the answer"
-            print("hi", ans)   
+            print("hi", ans)
+            user_id = None
+            if isinstance(user, dict):
+                user_id = user.get("claims", {}).get("sub") or user.get("sub") or user.get("user")
+            else:
+                user_id = getattr(user, "id", None)
+            print ("extracted user")
+            supabase_admin.table("search_logs").insert({
+                "user_id": user_id,
+                "raw_query": criteria,
+                "engine_used": engine_used,
+                "prompt": tavily_q,
+                "agent_response": final_answer,
+                "search_result": final_ans
+            }).execute()
+
             return{
+                "engine used": engine_used,
+                "prompt": tavily_q,
+                "search result":final_ans,
                 "agent response": final_answer
-            }
+            }  
     except Exception as e:
         print("there was an error in the main function", e)
         return{
