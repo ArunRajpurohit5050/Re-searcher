@@ -838,26 +838,24 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                 }
             ]
             try:
-                selecte_model_gem = "gemini-3.8-flash"
-                final_anser = gemini_client.chat.completions.create(
-                    model = selecte_model_gem,
+                final_anser = client.chat.completions.create(
+                    model = "openai/gpt-oss-120b",
                     messages = msg,
                     timeout = 20.0
                 )
             except Exception as e:
                 print("there was an error: ", e)
                 try:
-                    selected_model_second = "nvidia/nemotron-3.5-lightning-30b-a3b"
-                    final_anser = nv_client.chat.completions.create(
-                                    model = selected_model_second,
+                    final_anser = gemini_client.chat.completions.create(
+                                    model = "gemini-3.5-flash-lite",
                                     messages= msg,
                                     timeout= 25.0
                                 )
                 except Exception as e:
                     print("error in falback also", e)
                     try:
-                        final_anser = client.chat.completions.create(
-                                        model = "openai/gpt-oss-120b",
+                        final_anser = nv_client.chat.completions.create(
+                                        model = "nvidia/nemotron-3.5-lightning-30b-a3b",
                                         messages= msg,
                                         timeout= 25.0
                                     )
@@ -889,7 +887,6 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
             return{
                 "engine used": engine_used,
                 "prompt": tavily_q,
-                "search result":final_ans,
                 "agent response": final_answer
             }  
     except Exception as e:
