@@ -261,7 +261,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                     xiv_search = arxiv.Search(
                             query = arxiv_q,
                             max_results = 3 ,
-                            sort_by = arxiv.SortCriterion.SubmittedDate
+                            sort_by = arxiv.SortCriterion.Relevance
                         )
                     answer = xiv_client.results(xiv_search)
                     arxiv_res = [res.summary for res in answer]
@@ -752,7 +752,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                     xiv_search = arxiv.Search(
                             query = arxiv_q,
                             max_results = 3 ,
-                            sort_by = arxiv.SortCriterion.SubmittedDate
+                            sort_by = arxiv.SortCriterion.Relevance
                         )
                     answer = xiv_client.results(xiv_search)
                     arxiv_res = [res.summary for res in answer]
@@ -817,35 +817,32 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                 all_info.append(no_api)
             ans = "\n\n--- source break ---\n\n".join(all_info)
             print("got ans")
+            msg = [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a helpful research assistant. Synthesize the provided search data, "
+                        "remove duplicates, resolve contradictions, and deliver a comprehensive answer.\n\n"
+                        "Format your response using clean Markdown: use ## headings for sections, "
+                        "bullet points for lists, **bold** for key terms/numbers, and Markdown tables "
+                        "for comparisons or data. Ignore any unrelated context (e.g., off-topic papers)."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"raw query: {criteria}\n"
+                        f"scrapped info: {fin_answer[:12000]}\n"
+                        f"other libraries and api info: {ans[:8000]}\n"
+                    )
+                }
+            ]
             try:
                 selecte_model_gem = "gemini-3.8-flash"
                 final_anser = gemini_client.chat.completions.create(
                     model = selecte_model_gem,
-                    messages=[
-                        {
-                                "role":"system",
-                                "content":(
-                                    "You are a helpful research assistant. Your task is to look at the provided search data, "
-                                    "make sense of it, eliminate duplicates, resolve contradictions logically, and deliver a "
-                                    "single, cohesive, well-structured answer to the user's original query."
-                                    "and also include most of the info and give the user the most amount of info,"
-                                    "also read the other api answer which are arxiv, wikipedia, pubmed, internet archive use their information to gain more info and use this info in the final answer making"
-                                    "Analyze the user query, search for relevant web data using your search tool, and evaluate if the retrieved info is complete, accurate, and sufficient.\n\n"
-                                    "if the result is duckduckgo was timeout or blocked do not make status to need_deep_scrape ,let it be complete"
-                                    "Format your response using clean Markdown: use ## headings for sections, "
-                                    "bullet points for lists, **bold** for key terms/numbers, and Markdown tables "
-                                    "for comparisons or data."
-                                )
-                        },
-                        {
-                                "role":"user",
-                                "content":(
-                                    f"raw query: {criteria}\n"
-                                    f"scrapped info:{fin_answer}\n"
-                                    f"other libraries and api info: {ans}\n"
-                                )
-                        }
-                    ]
+                    messages = msg,
+                    timeout = 20.0
                 )
             except Exception as e:
                 print("there was an error: ", e)
@@ -853,45 +850,27 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                     selected_model_second = "nvidia/nemotron-3.5-lightning-30b-a3b"
                     final_anser = nv_client.chat.completions.create(
                                     model = selected_model_second,
-                                    messages=[
-                                        {
-                                                "role":"system",
-                                                "content":(
-                                                    "You are a helpful research assistant. Your task is to look at the provided search data, "
-                                                    "make sense of it, eliminate duplicates, resolve contradictions logically, and deliver a "
-                                                    "single, cohesive, well-structured answer to the user's original query."
-                                                    "and also include most of the info and give the user the most amount of info,"
-                                                    "also read the other api answer which are arxiv, wikipedia, pubmed, internet archive use their information to gain more info and use this info in the final answer making"
-                                                    "Analyze the user query, search for relevant web data using your search tool, and evaluate if the retrieved info is complete, accurate, and sufficient.\n\n"
-                                                    "if the result is duckduckgo was timeout or blocked do not make status to need_deep_scrape ,let it be complete"
-                                                    "Format your response using clean Markdown: use ## headings for sections, "
-                                                    "bullet points for lists, **bold** for key terms/numbers, and Markdown tables "
-                                                    "for comparisons or data."
-                    
-                                                )
-                                        },
-                                        {
-                                                "role":"user",
-                                                "content":(
-                                                    f"raw query: {criteria}\n"
-                                                    f"scrapped info:{fin_answer[:12000]}\n"
-                                                    f"other libraries and api info: {ans[:8000]}\n"
-                                                )
-                                        }
-                                    ]
+                                    messages= msg,
+                                    timeout= 25.0
                                 )
                 except Exception as e:
-                        print("error in falback also", e)
-                        return{
-                             "agent response" : "servers are overloaded please try again later"
-                        }
+                    print("error in falback also", e)
+                    try:
+                        final_anser = client.chat.completions.create(
+                                        model = "openai/gpt-oss-120b",
+                                        messages= msg,
+                                        timeout= 25.0
+                                    )
+                    except Exception as e:
+                        print("error in fallback for fallback also", e)
+                        return {"agent response": "servers are overloaded please try again later"}
+                    
                         
             ai_don = final_anser.choices[0].message.content.strip()
             if ai_don:
                 final_answer = ai_don
             else:
                 final_answer = "there was an issue in generating the answer"
-            print("hi", ans)
             user_id = None
             if isinstance(user, dict):
                 user_id = user.get("claims", {}).get("sub") or user.get("sub") or user.get("user")
