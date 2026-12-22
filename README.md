@@ -59,4 +59,4 @@ Open localhost:3000 to use the agent local also make a .env file with all the ke
 
 Note📜- use this command to install libraries "pip install fastapi uvicorn openai duckduckgo-search firecrawl-py tavily-python arxiv wikipedia pymed internetarchive"
 
->For the reviewer:- Bro please give me a chance and accept my project i would really like to have a mx master mouse (thanks in advance!).
+>For the reviewer:- Bro please give me a chance and accept my project the frontend is made by AI but the backend is fully me bro (thanks in advance!).
