@@ -10,7 +10,7 @@ It is an AI research agent which uses multiple AI agents , APIs and libraries to
 Tech Stack📚
 
 1. Fast API for the backend
-2. Supabse as the storage and login provider
+2. Supabase as the storage and login provider
 3. Vercel as hosting provider
 4. Uvicorn to run server locally
 5. HTML/CSS/JS for frontend
@@ -35,7 +35,12 @@ APIs and Libraries used for search 🤖
 
 The user first selects a mode either norm or max.
 
-1. If the user selects norm mode- The user enters their query in the search box. The query is then sent to "gpt-oss-20b" which then selects an engine best for the query search(the engines include- DuckDuckGo, Tavily and Firecrawl). Then the query is also sent to "gpt-oss-120b" which decides which libraries and API to use and what should be query for each API(the libraries and api include arxiv, wikipedia, pubmed, internet-archive, yfinance and github). Then the same AI makes a query for the selected search engine and all the search part is executed. Finally all the data is given to "gemini-3.5-flash-lite" which then makes a fina presentable answer for the user if this fails then all the data is given to "nemotron-3.5-lightning-30b-a3b" as a fallback and if the AI thinks the data is not enough it will do the deepScrape again for maximum of 2 times.
+<img width="636" height="161" alt="Dashboard - Google Chrome 23_12_2026 1_34_59 PM" src="https://github.com/user-attachments/assets/32a20436-ed2a-427d-b56f-f240a7d12c88" />
+
+1. If the user selects norm mode- The user enters their query in the search box. The query is then sent to "gpt-oss-20b" which then selects an engine best for the query search(the engines include- DuckDuckGo, Tavily and Firecrawl). Then the query is also sent to "gpt-oss-120b" which decides which libraries and API to use and what should be query for each API(the libraries and api include arxiv, wikipedia, pubmed, internet-archive, yfinance and github). Then the same AI makes a query for the selected search engine and all the search part is executed. Finally all the data is given to "gemini-3.5-flash-lite" which then makes a final
+ presentable answer for the user if this fails then all the data is given to "nemotron-3.5-lightning-30b-a3b" as a fallback and if the AI thinks the data is not enough it will do the deepScrape again for maximum of 2 times.
+
+<img width="647" height="183" alt="Dashboard - Google Chrome 23_12_2026 1_35_18 PM" src="https://github.com/user-attachments/assets/b1bfdd35-a654-4e64-8476-47417b0c75e6" />
 
 2. If the user uses max mode- The user enters their query in the search box. The query is sent to "gpt-oss-120b" which makes query for all three engines(engines include DDGS, Tavily and Firecrawl). Then the search engine are used to get info after which the query is again sent to "gpt-oss-120b" which then selects the APIs related to the query and makes a search query for them, after which all the the API info is extracted and then given to the final AI. The first Ai is "gpt-oss-120b" and if it fails for any reason then it goes to "gemini-3.5-flash-lite" as a fallback and if even that fails then it goes to "nemotron-3.5-lightning-30b-a3b" as a fallback for the fallback and then we have a final answer for the query.
 
