@@ -76,9 +76,9 @@ tavily_client = TavilyClient(api_key=os.environ.get("tavily_key"))
 fire_client = FirecrawlApp(api_key=os.environ.get("fire_key"))
 
 xiv_client = arxiv.Client(
-    page_size= 10,
-    delay_seconds= 0,
-    num_retries= 2
+    page_size= 3,
+    delay_seconds= 3.0,
+    num_retries= 0
 )
 
 wikipedia.set_user_agent("RE-search/v1 (larry.reddit.reads@gmail.com)")
@@ -278,7 +278,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                 try:
                     search = wikipedia.search(wiki_q)
                     match = search[0]
-                    wiki_res = wikipedia.summary(match)
+                    wiki_res = wikipedia.summary(match, auto_suggest=False)
                     all_info.append(wiki_res)
                 except Exception as e:
                     print("wiki error", e)
@@ -773,7 +773,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
                 try:
                     search = wikipedia.search(wiki_q)
                     match = search[0]
-                    wiki_res = wikipedia.summary(match)[:1200]
+                    wiki_res = wikipedia.summary(match, auto_suggest = False)[:1200]
                     all_info.append(wiki_res)
                 except Exception as e:
                     print("wiki error", e)
