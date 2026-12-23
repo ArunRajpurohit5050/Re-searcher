@@ -918,6 +918,7 @@ def opt_search(criteria:str,mode: str= "norm",user: dict = Depends(verify_supa))
             }  
     except Exception as e:
         print("there was an error in the main function", e)
+        print("fah")
         return{
             "engine used" : "error in the main function",
 
